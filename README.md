@@ -109,6 +109,8 @@ accounts/<alias>/state_done.json   ← 唯一状态（{done: {}, skip: {}}）
 | [docs/probe-report.md](docs/probe-report.md) | 老平台只读探测报告：登录链路、10 个接口清单、374 个任务的题型分布、各题型自动化可行性 |
 | [docs/virtual-mic-notes.md](docs/virtual-mic-notes.md) | 口语题虚拟麦克风方案与**失败结论**（Chivox SDK 不走标准 getUserMedia） |
 | [docs/probe_unipus_old.py](docs/probe_unipus_old.py) | 探测脚本，内建只读红线：非 GET 一律拒绝 |
+
+> 冒烟测试在 [scripts/smoke-test.ps1](scripts/smoke-test.ps1)。
 `state_done.json` 坏了不用手修——`rebuild_state.py` 从 `_audit.json` 重建，`audit_progress.py` 再从平台全量重拉。
 
 ## 快速开始（接口流）
@@ -199,6 +201,17 @@ node start.mjs            # 起独立 Edge（独立 profile，不碰日常浏览
 - 多选传字符串 → 回执 `code=0` 但**判 0 分且锁定**；传数组给单选/填空 → `code=130005`，不落记录，安全。
 - 平台**只记录第一次作答的分数**，重复提交不会改分——所以任何没吃透的题型，先用废 leaf 试。
 - `u.unipus.cn` 与 `ucontent.unipus.cn` 是两套 cookie 域，不能塞进同一个 `requests.Session`。
+
+## 冒烟测试（推荐先跑）
+
+拿到仓库后先跑一遍，确认文件、依赖、语法、入口都没问题：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\smoke-test.ps1 -Install
+```
+
+`-Install` 会顺带建 `.venv` 并装依赖。它**不登录、不提交、不碰平台数据**，只检查能不能启动。
+输出形如 `结果：PASS 31 / FAIL 0 / SKIP 0`，有任何 FAIL 会以退出码 1 结束。
 
 ## 常见问题
 

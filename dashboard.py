@@ -38,6 +38,8 @@ def _aliases():
     out = []
     try:
         for d in os.listdir(base):
+            if d == "example":          # 模板目录，不是真实账号
+                continue
             if os.path.exists(os.path.join(base, d, "配置我运行我.py")):
                 out.append(d)
     except OSError:

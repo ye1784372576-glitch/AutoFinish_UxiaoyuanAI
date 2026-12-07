@@ -1,4 +1,5 @@
 @echo off
+chcp 65001 >nul
 rem 挂课程页时长。用法: run_hang.cmd [账号别名] [分钟数]
 rem   不带参数 = student 30 分钟
 rem   只有数字一个参数 = 该分钟数 + 默认账号（兼容旧调用 run_hang.cmd 30）

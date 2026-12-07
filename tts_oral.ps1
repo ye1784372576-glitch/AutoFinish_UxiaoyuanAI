@@ -1,4 +1,4 @@
-# tts_oral.ps1 -- offline TTS for oral scripts (Windows SAPI, en-US Zira)
+﻿# tts_oral.ps1 -- offline TTS for oral scripts (Windows SAPI, en-US Zira)
 # Usage: powershell -NoProfile -ExecutionPolicy Bypass -File tts_oral.ps1 <oralDir>
 param([string]$Dir)
 $ErrorActionPreference = "Stop"

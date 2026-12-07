@@ -25,11 +25,12 @@ SCRIPTS = [
     "progress_report.py", "audit_progress.py", "rebuild_state.py", "analyze_skipped.py",
     # 口语素材
     "oral_prep.py", "tts_oral.ps1",
-    # 诊断
+    # 诊断（在 docs/ 下，见 SCRIPTS_DOCS）
     "probe_unipus_old.py",
-    # 分类表（同课程可直接用；别的课程要重跑 analyze_skipped.py）
-    "_skiptypes.json",
 ]
+
+# 可选文件：缺了不算失败（按账号生成的数据，不随仓库发布）
+OPTIONAL = ["_skiptypes.json"]
 
 KNOWN_FINGERPRINTS = {
     3: {
@@ -269,9 +270,14 @@ def main():
         shutil.rmtree(OUT)
     os.makedirs(OUT)
     missing = []
-    for f in SCRIPTS:
+    for f in SCRIPTS + OPTIONAL:
         src = os.path.join(HERE, f)
         if not os.path.exists(src):
+            src = os.path.join(HERE, "docs", f)     # 技术笔记类文件放在 docs/ 下
+        if not os.path.exists(src):
+            if f in OPTIONAL:
+                print("-- 跳过可选文件（按账号生成）：", f)
+                continue
             missing.append(f)
             continue
         shutil.copy2(src, os.path.join(OUT, f))

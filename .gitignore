@@ -12,6 +12,17 @@ cookie_curl.txt
 openid.txt
 state_done.json
 accounts/_dashboard.json
+dashboard.json
+_required_map.json
+_skiptypes.json
+_course_struct.json
+_audit.json
+_progress_raw.json
+pending_manual.json
+dur_samples.json
+week_state.json
+week_history.json
+week_seed.json
 
 # Python
 __pycache__/

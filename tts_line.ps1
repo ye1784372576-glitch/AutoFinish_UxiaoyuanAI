@@ -1,4 +1,4 @@
-# tts_line.ps1 -- 单句 TTS（不受字数限制；tts_oral.ps1 有 <40 words 跳过的门槛，短句用它不行）
+﻿# tts_line.ps1 -- 单句 TTS（不受字数限制；tts_oral.ps1 有 <40 words 跳过的门槛，短句用它不行）
 # Usage: powershell -NoProfile -ExecutionPolicy Bypass -File tts_line.ps1 <inText.txt> <out.wav> [rate]
 param([string]$TextFile, [string]$OutFile, [int]$Rate = -1)
 $ErrorActionPreference = "Stop"

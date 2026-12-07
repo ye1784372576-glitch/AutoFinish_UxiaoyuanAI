@@ -26,11 +26,16 @@ import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)
+SKIP_DIRS = {"example"}      # accounts/example 是配置模板，不是真实账号
+
+
 def _aliases():
     """扫 accounts/ 下带配置文件的目录 —— 新加的号自动被自检覆盖。"""
     out = []
     try:
         for d in os.listdir(os.path.join(HERE, "accounts")):
+            if d in SKIP_DIRS:          # 模板/缓存目录不算账号
+                continue
             if os.path.exists(os.path.join(HERE, "accounts", d, "配置我运行我.py")):
                 out.append(d)
     except OSError:

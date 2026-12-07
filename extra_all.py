@@ -20,7 +20,7 @@ from extra_text import build as build_text
 ALIAS = acc.take_alias()        # 必须在模块级定义：main() 里的 _g(ALIAS, ...) 要用
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PICK = os.path.join(HERE, "_skiptypes.json")
+PICK = acc.path("_skiptypes.json")   # 按账号分类表：由 analyze_skipped.py 生成
 
 
 def progress_only(r, leaf):
@@ -38,7 +38,18 @@ def main():
     ap.add_argument("--cool-every", type=int, default=0)
     ap.add_argument("--cool-secs", type=int, default=180)
     args = ap.parse_args()
-    d = json.load(open(PICK, encoding="utf-8"))
+def _load_pick(path):
+    """读按账号生成的分类表；缺失时提示生成命令，而不是抛 FileNotFoundError。"""
+    if not os.path.exists(path):
+        sys.stderr.write(
+            f"缺少 {path}\n"
+            "  它是按账号生成的题型分类表。先生成它：\n"
+            "      python analyze_skipped.py\n"
+        )
+        sys.exit(2)
+    return json.load(open(path, encoding="utf-8"))
+
+    d = _load_pick(PICK)
     texts = [x for x in (d.get("text_possible") or []) if x[1] != "multimedia_upload"]
     onlyprogress = (d.get("special_vocab") or []) + (d.get("special_exitticket") or [])
     items = [("text", x) for x in texts] + [("prog", x) for x in onlyprogress]

@@ -1,4 +1,4 @@
-# register_hang_task.ps1 -- register/remove the weekly "hang on course page" scheduled task
+﻿# register_hang_task.ps1 -- register/remove the weekly "hang on course page" scheduled task
 # ASCII only on purpose (PowerShell 5.1 mis-parses non-BOM UTF-8).
 # Usage:
 #   powershell -ExecutionPolicy Bypass -File register_hang_task.ps1            # install

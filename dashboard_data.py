@@ -29,7 +29,9 @@ LABEL = {
 def all_aliases():
     base = os.path.join(HERE, "accounts")
     return sorted([n for n in os.listdir(base)
-                   if os.path.isdir(os.path.join(base, n)) and not n.startswith("_")])
+                   if os.path.isdir(os.path.join(base, n))
+                   and not n.startswith("_")
+                   and n != "example"])      # 模板目录，不是真实账号
 
 
 def grade(r):

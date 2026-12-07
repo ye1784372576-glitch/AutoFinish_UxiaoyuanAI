@@ -1,10 +1,10 @@
-' UxiaoyuanDashboard.vbs â€”â€” å¼€æœºç™»å½•æ—¶é™é»˜å¯åŠ¨ Uæ ¡å›­çœ‹æ¿ï¼ˆä¸å¼¹çª—ã€ä¸ä¾èµ– DSHï¼‰
-' ç”± DSH äº 2026-10-26 åˆ›å»ºï¼›2026-12-03 è·¯å¾„è¿ç§»åˆ° <REPO>\uæ ¡å›­åˆ·è¯¾ åé‡å†™ã€‚
-' è¦åœï¼šä»»åŠ¡ç®¡ç†å™¨ç»“æŸ pythonw.exeï¼Œæˆ–åˆ æ‰ Startup é‡Œçš„å¿«æ·æ–¹å¼ã€‚
+' UxiaoyuanDashboard.vbs ¡ª¡ª ¿ª»úµÇÂ¼Ê±¾²Ä¬Æô¶¯ UĞ£Ô°¿´°å£¨²»µ¯´°¡¢²»ÒÀÀµ DSH£©
+' ÓÉ DSH ÓÚ 2026-10-26 ´´½¨£»2026-12-03 Â·¾¶Ç¨ÒÆµ½ <REPO>\uĞ£Ô°Ë¢¿Î ºóÖØĞ´¡£
+' ÒªÍ££ºÈÎÎñ¹ÜÀíÆ÷½áÊø pythonw.exe£¬»òÉ¾µô Startup ÀïµÄ¿ì½İ·½Ê½¡£
 Dim sh, fso, base, py, logdir
 Set sh = CreateObject("WScript.Shell")
 Set fso = CreateObject("Scripting.FileSystemObject")
-base = "<REPO>\uæ ¡å›­åˆ·è¯¾\AutoFinish_UxiaoyuanAI"
+base = "<REPO>\uĞ£Ô°Ë¢¿Î\AutoFinish_UxiaoyuanAI"
 py = base & "\.venv\Scripts\pythonw.exe"
 If Not fso.FileExists(py) Then WScript.Quit 1
 sh.CurrentDirectory = base
