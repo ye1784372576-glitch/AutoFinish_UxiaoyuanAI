@@ -32,7 +32,7 @@ $required = @(
   "pipeline.py", "weekly_job.py", "fill_manual.py", "add_account.py", "setup_wizard.py",
   "README.md", "LICENSE", "NOTICE", ".gitignore",
   "accounts/example/配置我运行我.py",
-  "browser/start.mjs", "browser/refresh_login.py",
+  "browser/start.mjs", "browser/refresh_login.py", "browser/utalk.local.user.js",
   "docs/probe-report.md", "scripts/check_syntax.py"
 )
 foreach ($f in $required) {

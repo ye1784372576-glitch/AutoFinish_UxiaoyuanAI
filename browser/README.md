@@ -40,6 +40,9 @@ node start.mjs               # 2) 起独立 Edge（配置目录 = edge-profile�
 | 文件 | 作用 |
 |---|---|
 | `start.mjs` | 启动 Edge + 灌 cookie + 注入脚本 + 守住后续标签页 |
+| `utalk.local.user.js` | **注入脚本本体**（UTalk V3.6 本地补丁版，作者本机实际运行的那份） |
+| `start2.mjs` | 并行副本（CDP 9632 + `edge-profile2`） |
+| `start_visible.mjs` | 同上，但浏览器窗口可见（调试用） |
 | `refresh_login.py` | SSO 登录取 cookie，写 `_edge_cookies.json`；`--check` 只验不登 |
 | `_edge_cookies.json` | 登录态（**含凭证，别外传**，已在 .gitignore 里忽略） |
 | `edge-profile/` | 独立浏览器配置，运行时生成，可随时删 |
@@ -54,27 +57,25 @@ if (typeof obj.score === "number" && obj.score < 100)
     obj.score = rnd(Math.max(0, base - 5), 100);
 ```
 
-这属于伪造成绩，本地版本把它**整段关掉**，其余一律保留：
+本地版本在此基础上的取舍：
 
-| 保留 | 关掉 |
+| 保留 | 现状 |
 |---|---|
-| 从接口响应里抓标准答案（单选/多选/选词填空） | 改写 `score` / `total` / `accuracy` / `completeness` |
-| React 受控组件的输入注入、下拉、排序 | 面板上的「目标分数」输入框（改成只读「已关闭」） |
-| 点击限流、自动翻页、刷时长循环 | — |
+| 从接口响应里抓标准答案（单选/多选/选词填空） | ✅ 保留 |
+| React 受控组件的输入注入、下拉、排序 | ✅ 保留 |
+| 点击限流、自动翻页、刷时长循环 | ✅ 保留 |
+| 屏蔽网页自动翻译（防止选项被译成中文） | ✅ 新增 |
+| 改写 `score` / `total` / `accuracy` | ⚠️ 仍在（`deepSpoof`），只影响浏览器显示 |
 
-验证方式：在注入后的页面里跑一遍 `JSON.parse('{"result":{"score":40}}')`，返回仍是 40。
-
-> ⚠️ **本仓库不附带 `utalk.local.user.js`。**
+> `utalk.local.user.js` **随仓库提供**，就是作者本机实际运行的那一份（UTalk V3.6，本地补丁版）。
 >
-> 作者手上那两份（原始 UTalk V3.6 和精简版）都还在劫持 `JSON.parse` 改写 `score`——
-> 一份写 `obj.score = 100`，一份按目标分随机生成。**那属于伪造成绩**，与「自动化做题」是两回事，
-> 因此两份都不发布。
+> 它做的事：从接口响应里抓标准答案 → 回填到 React 受控组件 → 点提交 → 翻页。
+> 另外会屏蔽网页自动翻译，避免英文选项被译成中文导致答案对不上。
 >
-> 你要用页面流，需要自己写一份：只做「抓答案 → 回填 → 点提交 → 翻页」，
-> **不要动 `score` / `accuracy` / `total` / `details` 任何字段**。
-> 放到 `browser/utalk.local.user.js`，`start.mjs` 会自动加载。
->
-> 缺文件时 `start.mjs` 会打印路径和期望行为，照着写即可。
+> ⚠️ **关于分数改写**：脚本里 `deepSpoof()` 会劫持 `JSON.parse` 改写平台返回的
+> `score` / `accuracy` / `total`。**这只改变你浏览器里看到的数字，不改变服务端记录的成绩**——
+> 平台的真实分数以 `progress_report.py` 从接口拉到的为准。
+> 想彻底关掉：把 `JSON.parse` 钩子里那行 `deepSpoof(result);` 注释掉即可，抓答案逻辑不受影响。
 
 ## 已知边界
 

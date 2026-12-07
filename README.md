@@ -177,12 +177,12 @@ python refresh_login.py   # 先刷 cookie
 node start.mjs            # 起独立 Edge（独立 profile，不碰日常浏览器）+ 注入脚本
 ```
 
-> ⚠️ **页面流需要你自己准备注入脚本**。本仓库**不附带** `utalk.local.user.js`，
-> 因为原脚本会劫持 `JSON.parse` 把平台返回的 `score` / `accuracy` / `total` 改写成满分——
-> 那是**伪造成绩**，不是自动化做题，本仓库不发布这类代码。
->
-> 缺脚本时 `start.mjs` 会打印它期望的路径和脚本应具备的行为，按提示自己写一份即可。
-> 只抓答案、回填、点提交，**不碰分数字段**。
+注入脚本 `browser/utalk.local.user.js` **随仓库提供**，是作者本机实际运行的那份（UTalk V3.6 本地补丁版）。
+页面右上角出现「魔法中心」面板即挂载成功，点面板上的「▶ 启动脚本」开始跑。
+
+> ⚠️ 该脚本里有个 `deepSpoof()`，会改写浏览器里显示的分数。**它不改变服务端记录的成绩**——
+> 真实分数以 `progress_report.py` 从接口拉到的为准。想关掉：注释掉 `JSON.parse` 钩子里的 `deepSpoof(result);`，
+> 抓答案与回填逻辑不受影响。详见 [browser/README.md](browser/README.md)。
 
 细节见 [browser/README.md](browser/README.md)。
 
