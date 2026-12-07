@@ -26,21 +26,82 @@
 ## 目录结构
 
 ```text
-.
-├── run_week.py            批量推进器（--count / --leaf / --dry-run，断点续跑、熔断、单实例锁）
-├── acc.py                 多账号：一套代码 + accounts/<alias>/ 一份数据
-├── annotator.py           本地签发 x-annotator-auth-token（HS256）
-├── progress_report.py     只读对账：必修完成数 / 教程成绩 / 学习时长 / 总分
-├── audit_progress.py      只读全量清点，产出 _audit.json
-├── rebuild_state.py       用 _audit.json 重建 state_done.json（远端为唯一真相）
-├── doctor.py              体检：依赖、cookie、课程结构、账号目录
-├── add_account.py         新增账号（建目录 + 可选注册计划任务）
-├── fill_manual.py         给平台没给参考答案的简答补一段文字（只求完成，不求分）
-├── dashboard.py           本地看板（可选）
-├── browser/               页面流：CDP 注入、cookie 刷新、批量刷页面题
+AutoFinish_UxiaoyuanAI/
+├── README.md              本文件
+├── LICENSE                PolyForm Noncommercial License 1.0.0
+├── NOTICE                 Required Notice（协议要求随附）
+├── .gitignore             挡账号数据 / cookie / venv
 ├── accounts/example/      账号配置模板（真实账号目录不入库）
-└── LICENSE                PolyForm Noncommercial License 1.0.0
+└── browser/               页面流（13 个文件）
 ```
+
+根目录平铺着 28 个 `.py`（接口流），全部围绕 `run_week.py` 里的 `Runner` 类工作。按职责分组：
+
+### 核心链路
+
+| 文件 | 职责 |
+|---|---|
+| `run_week.py` | **唯一执行器**。`Runner` 类 = 登录 → 拉目录 → 判完成 → 取题/答案 → 取判分规则 → 提交 → 报进度 |
+| `acc.py` | 账号目录解析（`--account` / `UACC` / 默认），一套代码 + 每号一份数据 |
+| `annotator.py` | 本地签发 `x-annotator-auth-token`（HS256），免去手动复制 cURL |
+| `alock.py` | 账号级单实例锁，防止两个进程同时刷同一个号 |
+
+### 跑与调度
+
+| 文件 | 职责 |
+|---|---|
+| `pipeline.py` | 单账号全套流水线（多账号任务一致，谁都要跑一遍） |
+| `weekly_job.py` | 每周定时轮：跑一轮 → 汇总 → 写报告 + 桌面通知 |
+| `bootstrap.py` | 一条命令装好环境并体检（建 venv、解析 cURL、从浏览器历史补课程号） |
+| `add_account.py` | 新增账号：建目录 + 复制配置 + 可选注册计划任务 |
+| `setup_wizard.py` | 不用 AI 的一键安装向导 |
+
+### 认证与 cookie
+
+| 文件 | 职责 |
+|---|---|
+| `grab_edge_cookies.py` | 从 Edge cookie 库直接抽 unipus 会话 |
+| `grab_cookies_to_account.py` | 把抽出的会话写成账号的 `cookie_curl.txt` |
+
+### 只读核查（不改平台状态）
+
+| 文件 | 职责 |
+|---|---|
+| `progress_report.py` | **唯一裁判**：必修完成数 / 教程成绩 / 学习时长 / 总分 |
+| `audit_progress.py` | 全量清点远端完成状态，产出 `_audit.json` |
+| `rebuild_state.py` | 用 `_audit.json` 重建 `state_done.json`（远端是唯一真相） |
+| `unit_status.py` | 按单元列出：已做 / 可自动待做 / 脚本跳过 |
+| `analyze_skipped.py` | 把跳过项按可做性分类（客观可补 / 纯文本 / 需录音 / 特殊交互） |
+| `doctor.py` | 环境自检，30 秒出结论，专治「看起来在跑其实没干活」 |
+| `fetch_account.py` | 抓单账号真实数据，输出一行 JSON |
+
+### 补漏与调试
+
+| 文件 | 职责 |
+|---|---|
+| `fill_manual.py` | 给平台没给参考答案的简答补一段文字（只求完成，不求分） |
+| `mark_pending.py` | 把「要真人发声 / 要真文件」的必修题登记为待办并先跳过 |
+| `probe_submit.py` | 在**已废弃**的 leaf 上试答案编码，反推多选/填空的正确格式 |
+| `make_package.py` | 打包给同学（含敏感串检查） |
+
+### 看板（可选，与主线不耦合）
+
+`dashboard.py` / `dashboard_data.py` / `dashboard.html` / `dashboard_server.js`
+
+### 数据流
+
+```text
+accounts/<alias>/配置我运行我.py   ← 唯一输入（手填）
+        ↓
+    run_week.py                    ← 唯一执行器
+        ↓
+accounts/<alias>/state_done.json   ← 唯一状态（{done: {}, skip: {}}）
+        ↓
+   progress_report.py              ← 唯一裁判（只读，从平台拉真实数据）
+```
+
+其余脚本都是围绕这四个东西的辅助：装环境、加号、体检、审计、补漏、看板。
+`state_done.json` 坏了不用手修——`rebuild_state.py` 从 `_audit.json` 重建，`audit_progress.py` 再从平台全量重拉。
 
 ## 快速开始（接口流）
 

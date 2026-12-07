@@ -1,0 +1,8 @@
+Required Notice: Copyright (c) 2026 ye1784372576-glitch
+
+This software is licensed under the PolyForm Noncommercial License 1.0.0.
+See LICENSE, or <https://polyformproject.org/licenses/noncommercial/1.0.0>.
+
+Third-party acknowledgements:
+- x-annotator-auth-token signing scheme first published by Zzj-klwgxdz/UnipusAI (GPL-3.0);
+  this repository only re-implements it in Python.
