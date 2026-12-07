@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>u校园成绩看板</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;background:#0d1117;color:#c9d1d9;padding:22px;line-height:1.6}
+.wrap{max-width:1240px;margin:0 auto}
+.top{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:16px}
+h1{font-size:20px;font-weight:600;color:#e6edf3;letter-spacing:.5px}
+.sub{font-size:12px;color:#6e7681;margin-top:4px;font-variant-numeric:tabular-nums}
+.ctrl{display:flex;gap:8px;align-items:center}
+.btn{padding:6px 14px;border-radius:8px;background:#21262d;color:#c9d1d9;font-size:12px;border:1px solid #30363d;cursor:pointer;transition:.15s;white-space:nowrap}
+.btn:hover{background:#30363d;border-color:#8b949e}
+.btn.on{background:#1f6feb;border-color:#388bfd;color:#fff}
+.dot{width:7px;height:7px;border-radius:50%;background:#3fb950;display:inline-block;margin-right:6px}
+.dot.off{background:#f85149}
+.acct{background:#161b22;border:1px solid #21262d;border-radius:12px;padding:16px 18px;margin-bottom:14px;transition:.15s}
+.acct.sel{border-color:#1f6feb;box-shadow:0 0 0 1px #1f6feb33}
+.ah{display:flex;align-items:center;justify-content:space-between;cursor:pointer}
+.an{font-size:15px;font-weight:600;color:#e6edf3;display:flex;align-items:center;gap:8px}
+.at{font-size:26px;font-weight:700;color:#e6edf3;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.at small{font-size:13px;color:#6e7681;font-weight:400}
+.abar{height:4px;background:#21262d;border-radius:2px;margin:12px 0 14px;overflow:hidden}
+.abar i{display:block;height:100%;background:linear-gradient(90deg,#1e40af,#3b82f6);border-radius:2px}
+.mini{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.mi{background:#0d1117;border:1px solid #21262d;border-radius:8px;padding:9px 11px}
+.ml{font-size:10px;color:#6e7681;letter-spacing:1px;text-transform:uppercase}
+.mv{font-size:16px;font-weight:600;color:#e6edf3;margin-top:2px;font-variant-numeric:tabular-nums}
+.mv small{font-size:11px;color:#6e7681;font-weight:400}
+.err{color:#f85149;font-size:12px;padding:8px 0}
+.detail{display:none;margin-top:16px;padding-top:16px;border-top:1px solid #21262d}
+.detail.open{display:block}
+.units{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;margin-bottom:14px}
+.unit{background:#0d1117;border:1px solid #21262d;border-radius:7px;padding:8px 6px;text-align:center}
+.un{font-size:10px;color:#6e7681}
+.uv{font-size:15px;font-weight:700;color:#e6edf3;margin-top:2px;font-variant-numeric:tabular-nums}
+.ub{height:3px;background:#21262d;border-radius:2px;margin-top:6px;overflow:hidden}
+.ub i{display:block;height:100%;background:#10b981}
+.chips{display:flex;gap:7px;margin-bottom:12px;flex-wrap:nowrap;overflow-x:auto}
+.chip{flex:0 0 auto;padding:4px 11px;border-radius:14px;background:#21262d;color:#8b949e;font-size:11px;cursor:pointer;border:1px solid transparent;white-space:nowrap}
+.chip.on{background:#1f6feb;color:#fff}
+.chip .n{opacity:.6;margin-left:3px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:left;padding:7px 9px;color:#6e7681;font-weight:500;font-size:10px;letter-spacing:.8px;text-transform:uppercase;border-bottom:1px solid #21262d}
+td{padding:7px 9px;border-bottom:1px solid #161b22}
+tr:hover td{background:#161b22}
+.mono{font-family:ui-monospace,Consolas,monospace;font-size:11px;color:#8b949e}
+.badge{display:inline-block;padding:1px 7px;border-radius:5px;font-size:11px;font-weight:600;font-variant-numeric:tabular-nums}
+.b0{background:#3d1418;color:#f85149}
+.bmid{background:#3d2f0f;color:#d29922}
+.empty{padding:24px;text-align:center;color:#6e7681;font-size:13px}
+.foot{margin-top:14px;font-size:11px;color:#484f58;text-align:center}
+@media(max-width:900px){.mini{grid-template-columns:repeat(2,1fr)}.units{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>u校园 · 成绩看板</h1>
+      <div class="sub" id="sub">加载中…</div>
+    </div>
+    <div class="ctrl">
+      <button class="btn" id="refresh">立即刷新</button>
+      <button class="btn on" id="auto">自动 10 分钟</button>
+    </div>
+  </div>
+  <div id="list"></div>
+  <div class="foot">只读快照 · 数据直连平台接口 · <span id="cd">-</span></div>
+</div>
+<script>
+var D=null, SEL=null, F={u:"all",k:"all"}, AUTO=true, LEFT=600, TIMER=null;
+var KIND_ORDER=["纯内容","词汇卡","出口问卷","口语-presentation","单选","填空","多选","排序","写作","音视频上传","其他"];
+function escapeHtml(value){
+  return String(value).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"}[c];
+  });
+}
+function pct(a,b){return b?Math.round(a/b*100):0}
+function render(){
+  if(!D||!D.accounts)return;
+  document.getElementById("sub").textContent="采集于 "+D.ts+" · "+Object.keys(D.accounts).length+" 个账号";
+  var hs="";
+  Object.keys(D.accounts).forEach(function(a){
+    var A=D.accounts[a];
+    var bad=A.error;
+    var g=A.grade||{};
+    var open=(SEL===a);
+    hs+='<div class="acct'+(open?" sel":"")+'" data-a="'+escapeHtml(a)+'">';
+    hs+='<div class="ah" data-t="'+escapeHtml(a)+'"><div class="an"><span class="dot'+(bad?" off":"")+'"></span>'+escapeHtml(a)+'</div>';
+    hs+='<div class="at">'+(bad?"—":(g.total==null?"-":escapeHtml(g.total)))+' <small>/100</small></div></div>';
+    if(bad){hs+='<div class="err">采集失败：'+escapeHtml(bad)+'</div></div>';return}
+    hs+='<div class="abar"><i style="width:'+Math.max(0,Math.min(100,Number(g.total)||0))+'%"></i></div>';
+    hs+='<div class="mini">';
+    var ms=[
+      ["必修",A.done+" / "+A.required,""],
+      ["满分项",A.full,"/"+A.required],
+      ["时长",g.dur==null?"-":g.dur,"/ 30"],
+      ["进度",g.progress==null?"-":g.progress,"%"]
+    ];
+    ms.forEach(function(m){hs+='<div class="mi"><div class="ml">'+m[0]+'</div><div class="mv">'+escapeHtml(m[1])+' <small>'+escapeHtml(m[2])+'</small></div></div>'});
+    hs+='</div>';
+    if(open){hs+=renderDetail(A)}
+    hs+='</div>';
+  });
+  document.getElementById("list").innerHTML=hs;
+}
+function renderDetail(A){
+  var units=Object.create(null);
+  A.items.forEach(function(it){var u=it.unit;if(!units[u])units[u]={n:0,f:0};units[u].n++;if((it.avg||0)>=99.5)units[u].f++});
+  var uks=Object.keys(units).sort();
+  var h='<div class="detail open">';
+  h+='<div class="units">'+uks.map(function(u){
+    var o=units[u],p=pct(o.f,o.n);
+    return '<div class="unit"><div class="un">'+escapeHtml(u.replace("u","U"))+'</div><div class="uv">'+p+'%</div><div class="ub"><i style="width:'+p+'%"></i></div></div>';
+  }).join("")+"</div>";
+  var rows=A.items.filter(function(it){return (it.avg||0)<99.5}).sort(function(a,b){return (a.avg||0)-(b.avg||0)});
+  var kinds=Object.create(null);
+  A.items.forEach(function(it){if((it.avg||0)<99.5)kinds[it.kind]=(kinds[it.kind]||0)+1});
+  var cks=Object.keys(kinds).sort(function(a,b){return kinds[b]-kinds[a]});
+  h+='<div class="chips"><div class="chip on">全部未满<span class="n">'+rows.length+'</span></div>';
+  h+=cks.map(function(k){return '<div class="chip">'+escapeHtml(k)+'<span class="n">'+kinds[k]+'</span></div>'}).join("")+"</div>";
+  if(!rows.length){return h+'<div class="empty">全部满分 ✓</div></div>'}
+  h+='<table><thead><tr><th>项目</th><th>类型</th><th>单元</th><th style="text-align:right">得分</th></tr></thead><tbody>';
+  rows.forEach(function(it){
+    var a=it.avg||0;
+    h+='<tr><td>'+escapeHtml(it.name)+'</td><td style="color:#8b949e">'+escapeHtml(it.kind)+'</td><td class="mono">'+escapeHtml(it.leaf)+'</td><td style="text-align:right"><span class="badge '+(a===0?"b0":"bmid")+'">'+escapeHtml(a)+'</span></td></tr>';
+  });
+  return h+"</tbody></table></div>";
+}
+function load(){
+  return fetch("dashboard.json?t="+Date.now()).then(function(r){return r.json()}).then(function(j){D=j;render();return j}).catch(function(e){
+    document.getElementById("sub").textContent="加载失败："+e.message;
+  });
+}
+function showCountdown(){
+  document.getElementById("cd").textContent=AUTO?("下次刷新 "+Math.floor(LEFT/60)+":"+String(LEFT%60).padStart(2,"0")):"自动刷新已关闭";
+}
+function tick(){
+  if(!AUTO)return;
+  if(--LEFT<=0){LEFT=600;load()}
+  showCountdown();
+}
+document.addEventListener("click",function(e){
+  var t=e.target.closest("[data-t]");
+  if(t){var a=t.getAttribute("data-t");SEL=(SEL===a?null:a);render();return}
+  if(e.target.id==="refresh"){LEFT=600;showCountdown();load();return}
+  if(e.target.id==="auto"){AUTO=!AUTO;e.target.classList.toggle("on",AUTO);e.target.textContent=AUTO?"自动 10 分钟":"已暂停自动";showCountdown();return}
+});
+load().then(function(){showCountdown();TIMER=setInterval(tick,1000)});
+</script>
+</body>
+</html>
