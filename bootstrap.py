@@ -98,7 +98,7 @@ def history_urls():
 
 
 def detect(urls, c):
-    cfg = {"COURSE_KEY": None, "CLASS_ID": None, "DB_COURSE_ID": "1202",
+    cfg = {"COURSE_KEY": None, "CLASS_ID": None, "DB_COURSE_ID": "",
            "ECC_ID": None, "SCHOOL_ID": None}
     m = re.search(r"course-v1:[A-Za-z0-9+_:.\-]+", c.get("url") or "")
     if m:
@@ -128,7 +128,7 @@ def write_cfg(cfg, user="", pwd=""):
     open(os.path.join(HERE, "课程配置.py"), "w", encoding="utf-8").write(
         "# -*- coding: utf-8 -*-\n# 由 bootstrap.py 自动生成；换课就重跑 bootstrap.py\n"
         f'COURSE_KEY = "{cfg.get("COURSE_KEY") or ""}"\n'
-        f'DB_COURSE_ID = "{cfg.get("DB_COURSE_ID") or "1202"}"\n'
+        f'DB_COURSE_ID = "{cfg.get("DB_COURSE_ID") or ""}"\n'
         f'CLASS_ID = "{cfg.get("CLASS_ID") or ""}"\n'
         f'ECC_ID = "{cfg.get("ECC_ID") or ""}"\n'
         f'SCHOOL_ID = "{cfg.get("SCHOOL_ID") or ""}"\n'

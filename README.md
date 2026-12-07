@@ -101,6 +101,14 @@ accounts/<alias>/state_done.json   ← 唯一状态（{done: {}, skip: {}}）
 ```
 
 其余脚本都是围绕这四个东西的辅助：装环境、加号、体检、审计、补漏、看板。
+
+### 技术笔记（`docs/`）
+
+| 文档 | 内容 |
+|---|---|
+| [docs/probe-report.md](docs/probe-report.md) | 老平台只读探测报告：登录链路、10 个接口清单、374 个任务的题型分布、各题型自动化可行性 |
+| [docs/virtual-mic-notes.md](docs/virtual-mic-notes.md) | 口语题虚拟麦克风方案与**失败结论**（Chivox SDK 不走标准 getUserMedia） |
+| [docs/probe_unipus_old.py](docs/probe_unipus_old.py) | 探测脚本，内建只读红线：非 GET 一律拒绝 |
 `state_done.json` 坏了不用手修——`rebuild_state.py` 从 `_audit.json` 重建，`audit_progress.py` 再从平台全量重拉。
 
 ## 快速开始（接口流）
