@@ -75,13 +75,21 @@ if (Test-Path -LiteralPath $py) {
 } else { Skip '无 python，跳过' }
 
 Write-Host ""; Write-Host "[5/5] 页面流"
+# 只做语法检查，绝不启动浏览器（start.mjs 会拉起常驻 Edge 并一直挂着）
 if (Test-Path -LiteralPath "browser/start.mjs") {
   $node = Get-Command node -ErrorAction SilentlyContinue
   if ($node) {
-    $r = & node "browser/start.mjs" 2>&1 | Out-String
-    if ($r -match "utalk.local.user.js") { Ok "start.mjs 提示需要注入脚本（正常）" }
-    else { Ok "start.mjs 可启动" }
+    $bad = @()
+    foreach ($f in @("start.mjs", "start2.mjs", "start_visible.mjs", "_runAll.mjs", "_one.mjs")) {
+      $p = Join-Path "browser" $f
+      if (-not (Test-Path -LiteralPath $p)) { continue }
+      & node --check $p 2>&1 | Out-Null
+      if ($LASTEXITCODE -ne 0) { $bad += $f }
+    }
+    if ($bad.Count -gt 0) { Bad "语法错误：$($bad -join ', ')" } else { Ok "browser/*.mjs 语法通过（未启动浏览器）" }
   } else { Skip '没有 node' }
+  if (Test-Path -LiteralPath "browser/utalk.local.user.js") { Ok "注入脚本 utalk.local.user.js 就位" }
+  else { Bad "缺 browser/utalk.local.user.js" }
 } else { Bad '缺 browser/start.mjs' }
 
 Write-Host ""
