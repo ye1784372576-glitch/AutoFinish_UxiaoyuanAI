@@ -60,11 +60,27 @@ def grade(r):
                 "secs": 0, "courseRaw": None}
 
 
+def _load_required_map(path="_required_map.json"):
+    """读必修名单。缺失时给出可执行提示，而不是抛 FileNotFoundError。
+
+    这个文件是**按账号**生成的（每人的课程 leaf 和必修口径不同），所以不随仓库发布。
+    生成方式：python _probe_required_map.py
+    """
+    if not os.path.exists(path):
+        sys.stderr.write(
+            f"缺少 {path}\n"
+            "  它是按账号生成的必修名单，不随仓库发布。先生成它：\n"
+            "      python _probe_required_map.py\n"
+        )
+        sys.exit(2)
+    return json.load(open(path, encoding="utf-8"))
+
+
 def collect(alias):
     os.environ["UACC"] = alias
     r = rw.Runner()
     r.login()
-    req = [x for x in json.load(open("_required_map.json", encoding="utf-8")) if x.get("required")]
+    req = [x for x in _load_required_map() if x.get("required")]
     items = []
     for i, x in enumerate(req, 1):
         try:

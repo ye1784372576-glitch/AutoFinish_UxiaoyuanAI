@@ -151,12 +151,36 @@ set UACC=me
 
 已完成的任务写进 `accounts/<alias>/state_done.json`，重跑自动跳过。
 
+## 首次运行要自己生成的 3 个文件
+
+仓库里**没有**这三个文件，它们都跟具体账号/课程绑定，必须自己跑一遍生成：
+
+| 文件 | 生成方式 | 谁需要它 |
+|---|---|---|
+| `accounts/<alias>/配置我运行我.py` | 复制 `accounts/example/` 后填账号密码 | 所有脚本 |
+| `accounts/<alias>/state_done.json` | 首次跑 `run_week.py` 自动创建 | 断点续跑 |
+| `_required_map.json` | `python _probe_required_map.py` | `progress_report.py` / `mark_pending.py` / `dashboard_data.py` |
+
+`_required_map.json` 是「这个账号这门课里哪些题算必修」的名单，每个人不一样，所以不随仓库发布。
+缺它时相关脚本会直接告诉你该跑哪条命令，不会抛 `FileNotFoundError`。
+
+> 第一次跑 `_probe_required_map.py` 前，它需要 `_course_struct.json`（课程结构快照）。
+> 没有的话先跑一次 `run_week.py --dry-run`，它会从平台拉下来。
+
 ## 页面流（口语 / 简答 / 上传）
 
 ```bash
 cd browser
-node start.mjs        # 起独立 Edge（独立 profile，不碰日常浏览器）+ 注入脚本
+python refresh_login.py   # 先刷 cookie
+node start.mjs            # 起独立 Edge（独立 profile，不碰日常浏览器）+ 注入脚本
 ```
+
+> ⚠️ **页面流需要你自己准备注入脚本**。本仓库**不附带** `utalk.local.user.js`，
+> 因为原脚本会劫持 `JSON.parse` 把平台返回的 `score` / `accuracy` / `total` 改写成满分——
+> 那是**伪造成绩**，不是自动化做题，本仓库不发布这类代码。
+>
+> 缺脚本时 `start.mjs` 会打印它期望的路径和脚本应具备的行为，按提示自己写一份即可。
+> 只抓答案、回填、点提交，**不碰分数字段**。
 
 细节见 [browser/README.md](browser/README.md)。
 

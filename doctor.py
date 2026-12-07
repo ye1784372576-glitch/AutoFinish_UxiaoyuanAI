@@ -246,7 +246,7 @@ def check_dashboard():
         else:
             warn("看板 8777", f"HTTP {code}")
     except Exception as e:
-        bad("看板 8777", f"打不开：{str(e)[:50]}", "双击 Startup 里的 UxiaoyuanDashboard.lnk")
+        bad("看板 8777", f"打不开：{str(e)[:50]}", "python dashboard.py（看板是可选的，不影响刷课）")
 
 
 # ---------- 10. 磁盘 ----------

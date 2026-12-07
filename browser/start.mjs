@@ -14,7 +14,14 @@ const TARGET_HOST = "ucontent.unipus.cn";
 const log = (...a) => console.log("[" + new Date().toLocaleTimeString("zh-CN", { hour12: false }) + "]", ...a);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-if (!existsSync(SCRIPT)) { console.error("缺少 utalk.local.user.js"); process.exit(1); }
+if (!existsSync(SCRIPT)) {
+  console.error("缺少 " + SCRIPT);
+  console.error("  页面流需要你自己准备一份注入脚本（本仓库不附带）。");
+  console.error("  把脚本放到上面这个路径即可；它应当：");
+  console.error("    · 从接口响应里抓标准答案并回填题目");
+  console.error("    · 不修改平台返回的 score / accuracy / total（改分=伪造成绩，本仓库不支持）");
+  process.exit(1);
+}
 const SRC = readFileSync(SCRIPT, "utf8");
 
 const PRE = "(function(){ if (window.__UTALK_INJECTED__) return; window.__UTALK_INJECTED__ = true; var RUN = function(){ try {" + "\n";

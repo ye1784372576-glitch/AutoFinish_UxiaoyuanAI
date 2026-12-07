@@ -7,6 +7,7 @@ import sys
 import time
 from collections import Counter, defaultdict
 
+import acc
 from run_week import Runner, build_leaves, OBJECTIVE_BASES, PURE_BASES, SKIP_REASON
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -61,7 +62,7 @@ def main():
     r = Runner()
     r.login()
     leaves = build_leaves(r.catalog())
-    st = json.load(open(os.path.join(HERE, "state_done.json"), encoding="utf-8"))
+    st = json.load(open(acc.path("state_done.json"), encoding="utf-8"))
     done, skip = st["done"], st["skip"]
     buckets = defaultdict(list)
     for l in leaves:
@@ -78,7 +79,7 @@ def main():
         print(f"{len(v):3d}  {k}")
         for leaf, base, name in v[:6]:
             print(f"      {leaf} {base} {name}")
-    json.dump({k: v for k, v in buckets.items()}, open(os.path.join(HERE, "_skiptypes.json"), "w",
+    json.dump({k: v for k, v in buckets.items()}, open(acc.path("_skiptypes.json"), "w",
               encoding="utf-8"), ensure_ascii=False, indent=1)
     return 0
 

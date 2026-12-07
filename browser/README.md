@@ -64,8 +64,17 @@ if (typeof obj.score === "number" && obj.score < 100)
 
 验证方式：在注入后的页面里跑一遍 `JSON.parse('{"result":{"score":40}}')`，返回仍是 40。
 
-> 注：打过补丁的 `utalk.local.user.js` 与原脚本 `_ref_scripts/utalk.js` 因授权与体积原因**未随本仓库发布**，
-> 需要的话请按上表自己改一份，或在 `start.mjs` 里换成你信任的脚本。
+> ⚠️ **本仓库不附带 `utalk.local.user.js`。**
+>
+> 作者手上那两份（原始 UTalk V3.6 和精简版）都还在劫持 `JSON.parse` 改写 `score`——
+> 一份写 `obj.score = 100`，一份按目标分随机生成。**那属于伪造成绩**，与「自动化做题」是两回事，
+> 因此两份都不发布。
+>
+> 你要用页面流，需要自己写一份：只做「抓答案 → 回填 → 点提交 → 翻页」，
+> **不要动 `score` / `accuracy` / `total` / `details` 任何字段**。
+> 放到 `browser/utalk.local.user.js`，`start.mjs` 会自动加载。
+>
+> 缺文件时 `start.mjs` 会打印路径和期望行为，照着写即可。
 
 ## 已知边界
 
