@@ -32,10 +32,13 @@ AutoFinish_UxiaoyuanAI/
 ├── NOTICE                 Required Notice（协议要求随附）
 ├── .gitignore             挡账号数据 / cookie / venv
 ├── accounts/example/      账号配置模板（真实账号目录不入库）
-└── browser/               页面流（13 个文件）
+├── browser/          16 个  页面流：CDP 注入 + 注入脚本 + cookie 工具
+├── docs/              4 个  逆向技术笔记（探测报告 / 口语方案 / 探测脚本）
+├── scripts/           2 个  冒烟测试 + 语法检查
+└── *.py              33 个  接口流（根目录平铺）
 ```
 
-根目录平铺着 28 个 `.py`（接口流），全部围绕 `run_week.py` 里的 `Runner` 类工作。按职责分组：
+根目录平铺着 **33 个 `.py`**（接口流），全部围绕 `run_week.py` 里的 `Runner` 类工作。按职责分组：
 
 ### 核心链路
 
@@ -50,11 +53,35 @@ AutoFinish_UxiaoyuanAI/
 
 | 文件 | 职责 |
 |---|---|
-| `pipeline.py` | 单账号全套流水线（多账号任务一致，谁都要跑一遍） |
+| `pipeline.py` | 单账号全套流水线：等空闲 → run_week → extra_all → extra_magic → fill_manual |
 | `weekly_job.py` | 每周定时轮：跑一轮 → 汇总 → 写报告 + 桌面通知 |
+| `run_weekly.cmd` | 启动器：跑一个账号的每周轮（`run_weekly.cmd [别名]`） |
+| `run_hang.cmd` | 启动器：挂课程页时长（`run_hang.cmd [别名] [分钟]`） |
 | `bootstrap.py` | 一条命令装好环境并体检（建 venv、解析 cURL、从浏览器历史补课程号） |
 | `add_account.py` | 新增账号：建目录 + 复制配置 + 可选注册计划任务 |
 | `setup_wizard.py` | 不用 AI 的一键安装向导 |
+| `一键安装.cmd` | Windows 双击入口：检查 Python → 建 venv → 装依赖 → 跑向导 |
+| `register_hang_task.ps1` | 注册挂机计划任务（配合 `run-hidden.vbs` 无窗口运行） |
+
+### 补题（`extra_*`）
+
+| 文件 | 职责 |
+|---|---|
+| `extra_all.py` | 批量补词汇卡 / 出口问卷 / 简答 / 写作，依赖 `_skiptypes.json` |
+| `extra_magic.py` | 批量补复合题（`magic_*`，多个子卡片组合） |
+| `extra_text.py` | 文本类题目的提交体构造器，被 `extra_all.py` 调用 |
+
+> 这两个 `extra_*` 读的是**按账号生成**的 `accounts/<alias>/_skiptypes.json`（由 `analyze_skipped.py` 产出）。
+
+### 挂机与看门狗
+
+| 文件 | 职责 |
+|---|---|
+| `hang_time.py` | 挂课程页时长，`--target-24h` 冲满 24 小时学时 |
+| `watch_hang.py` | 看门狗：检测挂机进程还在不在，掉了自动拉起 |
+| `_hb_hang.mjs` | 心跳/保活脚本，配合挂机使用 |
+| `run-hidden.vbs` | 纯 ASCII 的无窗口启动器（计划任务用，不抢前台） |
+| `UxiaoyuanDashboard.vbs` | 开机静默启动本地看板（GBK 编码，wscript 按 ANSI 读） |
 
 ### 认证与 cookie
 
@@ -62,6 +89,9 @@ AutoFinish_UxiaoyuanAI/
 |---|---|
 | `grab_edge_cookies.py` | 从 Edge cookie 库直接抽 unipus 会话 |
 | `grab_cookies_to_account.py` | 把抽出的会话写成账号的 `cookie_curl.txt` |
+| `browser/refresh_login.py` | SSO 登录取 cookie，写 `_edge_cookies.json`；`--check` 只验不登 |
+| `browser/make_cookies.py` | 给 `accounts/` 下每个账号生成 `_cookies_<alias>.json` |
+| `browser/freeze_cookie.py` | 把当前会话冻结成单个账号的 cookie 文件 |
 
 ### 只读核查（不改平台状态）
 
@@ -71,7 +101,7 @@ AutoFinish_UxiaoyuanAI/
 | `audit_progress.py` | 全量清点远端完成状态，产出 `_audit.json` |
 | `rebuild_state.py` | 用 `_audit.json` 重建 `state_done.json`（远端是唯一真相） |
 | `unit_status.py` | 按单元列出：已做 / 可自动待做 / 脚本跳过 |
-| `analyze_skipped.py` | 把跳过项按可做性分类（客观可补 / 纯文本 / 需录音 / 特殊交互） |
+| `analyze_skipped.py` | 把跳过项按可做性分类，产出 `_skiptypes.json` |
 | `doctor.py` | 环境自检，30 秒出结论，专治「看起来在跑其实没干活」 |
 | `fetch_account.py` | 抓单账号真实数据，输出一行 JSON |
 
@@ -82,11 +112,24 @@ AutoFinish_UxiaoyuanAI/
 | `fill_manual.py` | 给平台没给参考答案的简答补一段文字（只求完成，不求分） |
 | `mark_pending.py` | 把「要真人发声 / 要真文件」的必修题登记为待办并先跳过 |
 | `probe_submit.py` | 在**已废弃**的 leaf 上试答案编码，反推多选/填空的正确格式 |
-| `make_package.py` | 打包给同学（含敏感串检查） |
+| `make_package.py` | 打包给同学（含敏感串检查，缺可选文件不报错） |
+| `_probe_required_map.py` | 只读拉取每个 leaf 的 `flowStrategy.required`，产出 `_required_map.json` |
+| `_probe_required.py` | 只读探针：判断「必修」口径（口语算不算必修） |
+
+### 口语素材
+
+| 文件 | 职责 |
+|---|---|
+| `oral_prep.py` | 把口语题整理成 `accounts/<alias>/oral/*.md` 素材 |
+| `make_oral_folder.py` | 生成口语练习文件夹（含脚本与音频） |
+| `tts_line.ps1` | 单句 TTS，**不限字数**（口语短句用它） |
+| `tts_oral.ps1` | 口语整段 TTS，有「<40 词跳过」门槛 |
 
 ### 看板（可选，与主线不耦合）
 
 `dashboard.py` / `dashboard_data.py` / `dashboard.html` / `dashboard_server.js`
+
+启动方式：`python dashboard.py`，浏览器开 `http://127.0.0.1:8777`。看板挂了不影响刷课。
 
 ### 数据流
 
@@ -101,21 +144,45 @@ accounts/<alias>/state_done.json   ← 唯一状态（{done: {}, skip: {}}）
 ```
 
 其余脚本都是围绕这四个东西的辅助：装环境、加号、体检、审计、补漏、看板。
+`state_done.json` 坏了不用手修——`rebuild_state.py` 从 `_audit.json` 重建，
+`audit_progress.py` 再从平台全量重拉。
 
 ### 技术笔记（`docs/`）
 
 | 文档 | 内容 |
 |---|---|
-| [docs/probe-report.md](docs/probe-report.md) | 老平台只读探测报告：登录链路、10 个接口清单、374 个任务的题型分布、各题型自动化可行性 |
+| [docs/probe-report.md](docs/probe-report.md) | 老平台只读探测报告：登录链路、10 个接口清单、374 个任务的题型分布 |
 | [docs/virtual-mic-notes.md](docs/virtual-mic-notes.md) | 口语题虚拟麦克风方案与**失败结论**（Chivox SDK 不走标准 getUserMedia） |
 | [docs/probe_unipus_old.py](docs/probe_unipus_old.py) | 探测脚本，内建只读红线：非 GET 一律拒绝 |
 
-> 冒烟测试在 [scripts/smoke-test.ps1](scripts/smoke-test.ps1)。
-`state_done.json` 坏了不用手修——`rebuild_state.py` 从 `_audit.json` 重建，`audit_progress.py` 再从平台全量重拉。
+### 页面流文件（`browser/`）
+
+| 文件 | 职责 |
+|---|---|
+| `start.mjs` | 起 Edge + 灌 cookie + 注入脚本（CDP 9631） |
+| `start2.mjs` | 并行副本（CDP 9632 + `edge-profile2`），多账号同时刷 |
+| `start_visible.mjs` | 同上，但浏览器窗口可见（调试用） |
+| `utalk.local.user.js` | **注入脚本本体**（UTalk V3.6 本地补丁版） |
+| `_lib.js` | 页面内工具库：clickReal / setVal / doSubmit / 上传 |
+| `_injectPlan.js` | 按 plan 生成满分 state 写 localStorage |
+| `_runAll.mjs` | 通用批量刷课，按题型分派 |
+| `_one.mjs` | 单节点全流程调试（最好用的复现入口） |
+| `_injectSent.js` / `_sents.json` | 跟读题的句子注入片段与语料 |
+| `_ch_lib.mjs` / `_ch_paper.mjs` | 单元测试（itest 体系）专用 |
+| `README.md` | 页面流的详细说明（含「为什么不用油猴扩展」） |
+
+### 脚本工具（`scripts/`）
+
+| 文件 | 职责 |
+|---|---|
+| `smoke-test.ps1` | 冒烟测试：五组检查，不登录不提交，不启动浏览器 |
+| `check_syntax.py` | 全部 `.py` 编译检查（冒烟测试调用它） |
 
 ## 快速开始（接口流）
 
 ### 1. 环境
+
+Python 3.10 或更新版本。
 
 ```bash
 python -m venv .venv
@@ -184,8 +251,6 @@ node start.mjs            # 起独立 Edge（独立 profile，不碰日常浏览
 > 真实分数以 `progress_report.py` 从接口拉到的为准。想关掉：注释掉 `JSON.parse` 钩子里的 `deepSpoof(result);`，
 > 抓答案与回填逻辑不受影响。详见 [browser/README.md](browser/README.md)。
 
-细节见 [browser/README.md](browser/README.md)。
-
 ## 已打通的链路（技术笔记）
 
 1. **登录**：SSO `POST /sso/0.1/sso/login` 拿 `openid` + `jwt`；被滑块拦住时返回 `1506`，此时改用浏览器导出的 cURL。
@@ -201,6 +266,7 @@ node start.mjs            # 起独立 Edge（独立 profile，不碰日常浏览
 - 多选传字符串 → 回执 `code=0` 但**判 0 分且锁定**；传数组给单选/填空 → `code=130005`，不落记录，安全。
 - 平台**只记录第一次作答的分数**，重复提交不会改分——所以任何没吃透的题型，先用废 leaf 试。
 - `u.unipus.cn` 与 `ucontent.unipus.cn` 是两套 cookie 域，不能塞进同一个 `requests.Session`。
+- Windows 脚本编码：`.ps1` 含中文必须 UTF-8 带 BOM；`.cmd` 含中文要加 `chcp 65001`；`.vbs` 走 GBK。
 
 ## 冒烟测试（推荐先跑）
 
@@ -210,8 +276,8 @@ node start.mjs            # 起独立 Edge（独立 profile，不碰日常浏览
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\smoke-test.ps1 -Install
 ```
 
-`-Install` 会顺带建 `.venv` 并装依赖。它**不登录、不提交、不碰平台数据**，只检查能不能启动。
-输出形如 `结果：PASS 31 / FAIL 0 / SKIP 0`，有任何 FAIL 会以退出码 1 结束。
+`-Install` 会顺带建 `.venv` 并装依赖。它**不登录、不提交、不碰平台数据、不启动浏览器**，只检查能不能启动。
+输出形如 `结果：PASS 33 / FAIL 0 / SKIP 0`，有任何 FAIL 会以退出码 1 结束。
 
 ## 常见问题
 
@@ -220,6 +286,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\smoke-test.ps1 -Inst
 **cookie 过期？** 接口流重新走一次 SSO；页面流跑 `browser/refresh_login.py` 或直接 `node start.mjs`。
 
 **能不能拿高分？** 不能靠重复提交。分数取决于第一次作答是否正确，工具做的是「把没做的做完」，不是「把做错的改对」。
+
+**跑 progress_report.py 报「缺少 _required_map.json」？** 那不是 bug，这个文件按账号生成，见上文「首次运行要自己生成的 3 个文件」。
+
+**我只有接口流需求，能不装 Node 吗？** 能。Node 只被 `browser/` 页面流用到，接口流纯 Python。
 
 ## 协议
 
@@ -230,8 +300,16 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\smoke-test.ps1 -Inst
 - ✅ 修改、分发（须附带本许可与 Required Notice）
 - ❌ 任何商业用途（售卖、付费服务、商业产品集成等）
 
+## 不要做的事
+
+- 不要用于商业目的。
+- 不要把别人的账号密码填进来。
+- 不要在考试、单元测试（`uexercise.unipus.cn`）里用——那属于作弊，不在本项目目标内。
+- 不要用它代替真实的英语学习。工具能刷完进度，但刷不出听力。
+
 ## 致谢
 
 - [Zzj-klwgxdz/UnipusAI](https://github.com/Zzj-klwgxdz/UnipusAI)：`x-annotator-auth-token` 的签发算法与参数最初由该项目公开，本仓库只是重新实现了 Python 版。
 - [YSJohnson/UnipusAI-Helper](https://github.com/YSJohnson/UnipusAI-Helper)：AI 版（`uai.unipus.cn`）的另一条路线，与本项目互补。
+
 
