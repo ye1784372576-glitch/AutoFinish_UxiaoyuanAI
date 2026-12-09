@@ -14,8 +14,8 @@ node start.mjs               # 2) 起独立 Edge（配置目录 = edge-profile�
 
 `start2.mjs` 是并行副本（CDP 端口 9632 + `edge-profile2`），多账号同时刷时用。
 
-页面右上角出现「**魔法中心 V3.6 · 分数不篡改**」面板就说明挂上了。
-点面板上的「▶ 启动脚本」才开始跑；关闭黑窗口 = 停止注入。
+页面右上角出现「**魔法中心 V3.7-u · 分数满 100**」面板就说明挂上了。
+面板上「分数改写」一行会显示 `已开启（全部 100）`。点面板上的「▶ 启动脚本」才开始跑；关闭黑窗口 = 停止注入。
 
 > ⚠️ 用的是独立配置目录，**不碰你日常那个 Edge**（不共用登录态、不共用插件）。
 > 第一次打开是未登录状态的壳，cookie 由脚本灌进去，所以不用手动登录。
@@ -37,19 +37,53 @@ node start.mjs               # 2) 起独立 Edge（配置目录 = edge-profile�
 
 ## 文件
 
+### 启动器
+
 | 文件 | 作用 |
 |---|---|
-| `start.mjs` | 启动 Edge + 灌 cookie + 注入脚本 + 守住后续标签页 |
-| `utalk.local.user.js` | **注入脚本本体**（UTalk V3.6 本地补丁版，作者本机实际运行的那份） |
-| `start2.mjs` | 并行副本（CDP 9632 + `edge-profile2`） |
+| `start.mjs` | 启动 Edge + 灌 cookie + 注入脚本 + 守住后续标签页（CDP **9631**，可用 `UTALK_PORT` 覆盖） |
+| `start2.mjs` | 并行副本（CDP **9632** + `edge-profile2`），多账号同时刷 |
 | `start_visible.mjs` | 同上，但浏览器窗口可见（调试用） |
+
+### 注入脚本
+
+| 文件 | 作用 |
+|---|---|
+| `utalk.local.user.js` | **注入脚本本体**（71KB，UTalk V3.6 本地补丁版，作者本机实际运行的那份） |
+
+### 页面内工具（被注入脚本或驱动脚本调用）
+
+| 文件 | 作用 |
+|---|---|
+| `_lib.js` | 页面内工具库：`clickReal` / `setVal` / `doSubmit` / 上传 |
+| `_injectPlan.js` | 按 plan 生成满分 state 写 localStorage |
+| `_runAll.mjs` | 通用批量刷课，按题型分派 |
+| `_one.mjs` | 单节点全流程调试（最好用的复现入口） |
+| `_injectSent.js` | 跟读题的句子注入片段 |
+| `_sents.json` | 跟读题的语料 |
+| `_ch_lib.mjs` | 单元测试（itest 体系）工具库 |
+| `_ch_paper.mjs` | 单元测试试卷抓取与解析 |
+
+### cookie 工具
+
+| 文件 | 作用 |
+|---|---|
 | `refresh_login.py` | SSO 登录取 cookie，写 `_edge_cookies.json`；`--check` 只验不登 |
-| `_edge_cookies.json` | 登录态（**含凭证，别外传**，已在 .gitignore 里忽略） |
-| `edge-profile/` | 独立浏览器配置，运行时生成，可随时删 |
+| `make_cookies.py` | 给 `accounts/` 下每个账号批量生成 `_cookies_<alias>.json` |
+| `freeze_cookie.py` | 把单个账号的会话冻结成 cookie 文件 |
+
+### 运行时生成（**不入库**）
+
+| 文件 | 作用 |
+|---|---|
+| `_edge_cookies.json` | 登录态（**含凭证，别外传**，已被 `.gitignore` 忽略） |
+| `edge-profile/` `edge-profile2/` | 独立浏览器配置，运行时生成，可随时删（已被 `.gitignore` 忽略） |
 
 ## 相对原脚本改了什么
 
-原脚本（`_ref_scripts/utalk.js`，Greasy Fork 559827，MIT）会**劫持 `JSON.parse` 把平台返回的分数改写成 95–100**：
+本脚本源自 Greasy Fork 上的 UTalk（ID 559827，MIT），原作者会**劫持 `JSON.parse` 把平台返回的分数改写成 95–100**。
+
+> 原脚本文件本身**不在本仓库**（体积与授权原因），这里只保留改写后的本地补丁版。
 
 ```js
 // 原脚本 L228
@@ -65,7 +99,7 @@ if (typeof obj.score === "number" && obj.score < 100)
 | React 受控组件的输入注入、下拉、排序 | ✅ 保留 |
 | 点击限流、自动翻页、刷时长循环 | ✅ 保留 |
 | 屏蔽网页自动翻译（防止选项被译成中文） | ✅ 新增 |
-| 改写 `score` / `total` / `accuracy` | ⚠️ 仍在（`deepSpoof`），只影响浏览器显示 |
+| 改写 `score` / `total` / `accuracy` | ⚠️ **仍在且默认开启**（`deepSpoof` 全部写 100），只改浏览器显示 |
 
 > `utalk.local.user.js` **随仓库提供**，就是作者本机实际运行的那一份（UTalk V3.6，本地补丁版）。
 >
@@ -81,7 +115,7 @@ if (typeof obj.score === "number" && obj.score < 100)
 
 - **只能在 `ucontent.unipus.cn` 里跑**（脚本 `@match` 只写这一个域），其余页面不注入。
 - **口语题仍然过不去**：老平台用驰声 Chivox SDK v4.0，不走标准 `getUserMedia`，虚拟麦克风无效。
-- **分数不会变高**：关掉篡改后，面板显示的就是平台真实分数。想拿高分只能真答对，或者回去用接口流（`run_week.py`，答案来自接口下发的 `answers`）。
+- **面板上的分数是假的**：`deepSpoof` 开启时，页面显示的一律是 100。**真实分数以 `progress_report.py` 从接口拉到的为准**（取决于第一次作答是否正确，重提交不会改分）。
 - 平台改 DOM 时脚本会失效（选择器写死在 `utalk.local.user.js` 里）。先在面板「复制日志」里看是哪一步断的。
 
 ## cookie 过期了

@@ -2,10 +2,16 @@
 accounts/*
 !accounts/example/
 !accounts/example/**
+# 页面流的登录态与浏览器配置（含凭证，绝不能入库）
+browser/_cookies*.json
+browser/_edge_cookies*.json
+browser/*_cookies.json
+browser/edge-profile*/
+# 兼容旧的 _browser/ 目录结构
 _browser/_cookies*.json
 _browser/_edge_cookies*.json
-_browser/edge-profile*/
 _browser/*_cookies.json
+_browser/edge-profile*/
 *_curl.txt
 judge_curl.txt
 cookie_curl.txt
