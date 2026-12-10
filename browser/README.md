@@ -14,9 +14,8 @@ node start.mjs               # 2) 起独立 Edge（配置目录 = edge-profile�
 
 `start2.mjs` 是并行副本（CDP 端口 9632 + `edge-profile2`），多账号同时刷时用。
 
-页面右上角出现「**魔法中心 V3.7-u · 分数满 100**」面板就说明挂上了。
-面板上「分数改写」一行会显示 `已开启（全部 100）`。点面板上的「▶ 启动脚本」才开始跑；关闭黑窗口 = 停止注入。
-
+> ⚠️ **注入脚本需要你自己准备**（见下一节）。没有它，`start.mjs` 会直接报错退出，不会启动浏览器。
+>
 > ⚠️ 用的是独立配置目录，**不碰你日常那个 Edge**（不共用登录态、不共用插件）。
 > 第一次打开是未登录状态的壳，cookie 由脚本灌进去，所以不用手动登录。
 
@@ -45,11 +44,23 @@ node start.mjs               # 2) 起独立 Edge（配置目录 = edge-profile�
 | `start2.mjs` | 并行副本（CDP **9632** + `edge-profile2`），多账号同时刷 |
 | `start_visible.mjs` | 同上，但浏览器窗口可见（调试用） |
 
-### 注入脚本
+### 注入脚本（**需自备**）
 
 | 文件 | 作用 |
 |---|---|
-| `utalk.local.user.js` | **注入脚本本体**（71KB，UTalk V3.6 本地补丁版，作者本机实际运行的那份） |
+| `utalk.local.user.js` | **注入脚本本体，本仓库不附带**。需要用的人自己写一份放到这个路径 |
+
+为什么不含：它靠 DOM 类名定位题目控件，而这些类名带 webpack 构建 hash（例如
+`.cloze-text-pc--bc-input-k5WJk`、`.cloze-text-pc--bc-option-html-2br6U`），
+**平台每次发版 hash 都会变**。作者上一版脚本就是因此失效的——这两个类名在当前
+线上 bundle 里已经搜不到了。
+
+自己写的话，最小功能集：
+
+1. 劫持 `JSON.parse`（或拦 `fetch`）从接口响应里取 `answers`；
+2. 把答案回填到 React 受控组件（要绕过 React 的 value setter，直接派发 `input` 事件）；
+3. 点击提交按钮、自动翻页；
+4. **不要改 `score` / `accuracy` / `total`**——那只是改你屏幕上看到的数字，不改服务端成绩。
 
 ### 页面内工具（被注入脚本或驱动脚本调用）
 
@@ -79,44 +90,33 @@ node start.mjs               # 2) 起独立 Edge（配置目录 = edge-profile�
 | `_edge_cookies.json` | 登录态（**含凭证，别外传**，已被 `.gitignore` 忽略） |
 | `edge-profile/` `edge-profile2/` | 独立浏览器配置，运行时生成，可随时删（已被 `.gitignore` 忽略） |
 
-## 相对原脚本改了什么
+## 上一版脚本为什么失效（留个记录）
 
-本脚本源自 Greasy Fork 上的 UTalk（ID 559827，MIT），原作者会**劫持 `JSON.parse` 把平台返回的分数改写成 95–100**。
+作者曾写过一版注入脚本（UTalk V3.6 本地补丁版，71KB），基于 Greasy Fork 上的
+UTalk（ID 559827，MIT）改写。**它在 2026-12-03 之后失效了**，原因是平台发版：
 
-> 原脚本文件本身**不在本仓库**（体积与授权原因），这里只保留改写后的本地补丁版。
-
-```js
-// 原脚本 L228
-if (typeof obj.score === "number" && obj.score < 100)
-    obj.score = rnd(Math.max(0, base - 5), 100);
-```
-
-本地版本在此基础上的取舍：
-
-| 保留 | 现状 |
+| 检查项 | 结果 |
 |---|---|
-| 从接口响应里抓标准答案（单选/多选/选词填空） | ✅ 保留 |
-| React 受控组件的输入注入、下拉、排序 | ✅ 保留 |
-| 点击限流、自动翻页、刷时长循环 | ✅ 保留 |
-| 屏蔽网页自动翻译（防止选项被译成中文） | ✅ 新增 |
-| 改写 `score` / `total` / `accuracy` | ⚠️ **仍在且默认开启**（`deepSpoof` 全部写 100），只改浏览器显示 |
+| 脚本编写时 `pc-release` bundle | `pc-release-e9e3f488b048bc7e68f6.js` |
+| 当前线上 `pc-release` bundle | `pc-release-c6a06dacecee16ed0dfb.js` |
+| 脚本写死的 `.cloze-text-pc--bc-input-k5WJk` | 当前 bundle 中**已不存在** |
+| 脚本写死的 `.cloze-text-pc--bc-option-html-2br6U` | 当前 bundle 中**已不存在** |
+| 脚本写死的 `.tabItem-3I72v` | 仍在 `dragonflyPc.js` 中 |
 
-> `utalk.local.user.js` **随仓库提供**，就是作者本机实际运行的那一份（UTalk V3.6，本地补丁版）。
->
-> 它做的事：从接口响应里抓标准答案 → 回填到 React 受控组件 → 点提交 → 翻页。
-> 另外会屏蔽网页自动翻译，避免英文选项被译成中文导致答案对不上。
->
-> ⚠️ **关于分数改写**：脚本里 `deepSpoof()` 会劫持 `JSON.parse` 改写平台返回的
-> `score` / `accuracy` / `total`。**这只改变你浏览器里看到的数字，不改变服务端记录的成绩**——
-> 平台的真实分数以 `progress_report.py` 从接口拉到的为准。
-> 想彻底关掉：把 `JSON.parse` 钩子里那行 `deepSpoof(result);` 注释掉即可，抓答案逻辑不受影响。
+两个失效的类名恰好是**选词填空（banked-cloze）**的输入框和选项——也就是这版脚本的核心功能。
+虽然代码里留了 `[class*="bc-input"]`、`input[type="text"]` 这类模糊兜底，
+但后者会把页面上所有文本框都算进去，行为不可预测。
+
+**教训**：这类脚本依赖的是 webpack 构建产物里的 hash 类名，平台每次发版都会变，
+属于「一次性适配」。想长期可用，得改成基于语义结构（`role`、`aria-*`、DOM 层级）定位，
+或者干脆走接口流（`run_week.py` 不碰 DOM，只要接口不变就一直能用）。
 
 ## 已知边界
 
 - **只能在 `ucontent.unipus.cn` 里跑**（脚本 `@match` 只写这一个域），其余页面不注入。
 - **口语题仍然过不去**：老平台用驰声 Chivox SDK v4.0，不走标准 `getUserMedia`，虚拟麦克风无效。
-- **面板上的分数是假的**：`deepSpoof` 开启时，页面显示的一律是 100。**真实分数以 `progress_report.py` 从接口拉到的为准**（取决于第一次作答是否正确，重提交不会改分）。
-- 平台改 DOM 时脚本会失效（选择器写死在 `utalk.local.user.js` 里）。先在面板「复制日志」里看是哪一步断的。
+- **平台改 DOM 时脚本必失效**：这是页面流的固有弱点，见上一节。
+- **接口流没有这个问题**：`run_week.py` 直接打 API，不依赖页面结构，只要接口不变就能用。
 
 ## cookie 过期了
 

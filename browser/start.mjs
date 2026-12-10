@@ -15,9 +15,18 @@ const log = (...a) => console.log("[" + new Date().toLocaleTimeString("zh-CN", {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 if (!existsSync(SCRIPT)) {
-  console.error("缺少 " + SCRIPT);
-  console.error("  它是页面流的注入脚本，本应随仓库一起提供。");
-  console.error("  若被误删，从仓库重新 checkout：git checkout -- browser/utalk.local.user.js");
+  console.error("缺少注入脚本：" + SCRIPT);
+  console.error("");
+  console.error("  本仓库不附带这个脚本。原因：它依赖 U 校园平台的 DOM 类名，");
+  console.error("  而这些类名带 webpack 构建 hash，平台每次发版都会变——");
+  console.error("  作者上一版脚本已因平台改版失效（k5WJk / 2br6U 两个类名已消失）。");
+  console.error("");
+  console.error("  要用页面流，需要自己写一份，放到上面这个路径。它应当：");
+  console.error("    · 从接口响应里抓标准答案，回填到页面上的题目控件");
+  console.error("    · 点击提交、翻页");
+  console.error("    · 不修改平台返回的 score / accuracy / total 字段");
+  console.error("");
+  console.error("  提示：接口流（run_week.py）不依赖这个脚本，可以独立工作。");
   process.exit(1);
 }
 const SRC = readFileSync(SCRIPT, "utf8");

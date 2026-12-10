@@ -32,7 +32,7 @@ $required = @(
   "pipeline.py", "weekly_job.py", "fill_manual.py", "add_account.py", "setup_wizard.py",
   "README.md", "LICENSE", "NOTICE", ".gitignore",
   "accounts/example/配置我运行我.py",
-  "browser/start.mjs", "browser/refresh_login.py", "browser/utalk.local.user.js",
+  "browser/start.mjs", "browser/refresh_login.py",
   "docs/probe-report.md", "scripts/check_syntax.py"
 )
 foreach ($f in $required) {
@@ -88,8 +88,8 @@ if (Test-Path -LiteralPath "browser/start.mjs") {
     }
     if ($bad.Count -gt 0) { Bad "语法错误：$($bad -join ', ')" } else { Ok "browser/*.mjs 语法通过（未启动浏览器）" }
   } else { Skip '没有 node' }
-  if (Test-Path -LiteralPath "browser/utalk.local.user.js") { Ok "注入脚本 utalk.local.user.js 就位" }
-  else { Bad "缺 browser/utalk.local.user.js" }
+  if (Test-Path -LiteralPath "browser/utalk.local.user.js") { Ok "注入脚本 utalk.local.user.js 就位（自备）" }
+  else { Skip "注入脚本未提供（本仓库不附带，需自备）" }
 } else { Bad '缺 browser/start.mjs' }
 
 Write-Host ""

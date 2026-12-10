@@ -162,7 +162,7 @@ accounts/<alias>/state_done.json   ← 唯一状态（{done: {}, skip: {}}）
 | `start.mjs` | 起 Edge + 灌 cookie + 注入脚本（CDP 9631） |
 | `start2.mjs` | 并行副本（CDP 9632 + `edge-profile2`），多账号同时刷 |
 | `start_visible.mjs` | 同上，但浏览器窗口可见（调试用） |
-| `utalk.local.user.js` | **注入脚本本体**（UTalk V3.6 本地补丁版） |
+| `utalk.local.user.js` | 注入脚本本体，**本仓库不附带**（需自备，见下文） |
 | `_lib.js` | 页面内工具库：clickReal / setVal / doSubmit / 上传 |
 | `_injectPlan.js` | 按 plan 生成满分 state 写 localStorage |
 | `_runAll.mjs` | 通用批量刷课，按题型分派 |
@@ -244,12 +244,18 @@ python refresh_login.py   # 先刷 cookie
 node start.mjs            # 起独立 Edge（独立 profile，不碰日常浏览器）+ 注入脚本
 ```
 
-注入脚本 `browser/utalk.local.user.js` **随仓库提供**，是作者本机实际运行的那份（UTalk V3.6 本地补丁版）。
-页面右上角出现「**魔法中心 V3.7-u · 分数满 100**」面板即挂载成功，点面板上的「▶ 启动脚本」开始跑。
+> ⚠️ **注入脚本不随仓库提供。**
+>
+> 页面流需要一个 `browser/utalk.local.user.js` 把脚本注入页面，这个文件需要你自己准备。
+> 原因是它依赖页面的 DOM 类名，而这类名带 webpack 构建 hash（如 `k5WJk`、`2br6U`），
+> **平台每次发版都会变**——作者上一版脚本已因此失效（这两个类名在当前 bundle 里已消失）。
+>
+> 缺文件时 `start.mjs` 会打印它期望的路径和脚本应具备的行为，照着写即可：
+> 抓答案 → 回填 → 点提交 → 翻页，**不改 `score` / `accuracy` / `total`**。
+>
+> 提示：接口流（`run_week.py`）不依赖这个脚本，可独立工作。
 
-> ⚠️ 该脚本里有个 `deepSpoof()`，会改写浏览器里显示的分数。**它不改变服务端记录的成绩**——
-> 真实分数以 `progress_report.py` 从接口拉到的为准。想关掉：注释掉 `JSON.parse` 钩子里的 `deepSpoof(result);`，
-> 抓答案与回填逻辑不受影响。详见 [browser/README.md](browser/README.md)。
+细节见 [browser/README.md](browser/README.md)。
 
 ## 已打通的链路（技术笔记）
 
